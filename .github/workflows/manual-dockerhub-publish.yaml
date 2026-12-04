@@ -9,6 +9,11 @@ on:
       image-tag:
         description: 'Docker image tag to publish (e.g. 1.2.3, 1.2.3-rc1)'
         required: true
+      push-latest:
+        description: 'Also publish this image as the latest tag'
+        type: boolean
+        required: false
+        default: false
 permissions:
   contents: read
 jobs:
@@ -47,7 +52,9 @@ jobs:
           platforms: ${{ env.PLATFORMS }}
           build-args: |
             APP_VERSION=${{ inputs.image-tag }}
-          tags: ${{ env.TARGET_REPOSITORY }}:${{ inputs.image-tag }}
+          tags: |
+            ${{ env.TARGET_REPOSITORY }}:${{ inputs.image-tag }}
+            ${{ inputs.push-latest && format('{0}:latest', env.TARGET_REPOSITORY) || '' }}
       - name: Summary
         run: |
           {
@@ -56,4 +63,7 @@ jobs:
             echo "- Source branch: \`${{ inputs.branch }}\`"
             echo "- Commit: [${GITHUB_SHA}](https://github.com/${GITHUB_REPOSITORY}/commit/${GITHUB_SHA})"
             echo "- Image: \`${TARGET_REPOSITORY}:${IMAGE_TAG}\`"
+            if [[ "${{ inputs.push-latest }}" == "true" ]]; then
+              echo "- Also tagged: \`${TARGET_REPOSITORY}:latest\`"
+            fi
           } >> "$GITHUB_STEP_SUMMARY"
